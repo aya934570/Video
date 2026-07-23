@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Scripted Control</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+    display: flex;
+    justify-content: center;
+    padding: 40px;
+  }
+  .player-wrap {
+    background: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    width: 640px;
+  }
+  video {
+    width: 100%;
+    border-radius: 6px;
+    background: #000;
+  }
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 8px;
+  }
+  #seekBar {
+    flex: 1;
+  }
+  .time {
+    font-family: monospace;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .controls button {
+    padding: 6px 12px;
+    cursor: pointer;
+    border: 1px solid #ccc;
+    background: #fafafa;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .controls button:hover {
+    background: #eee;
+  }
+  .speed-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .speed-row input[type="range"] {
+    width: 150px;
+  }
+</style>
+</head>
+<body>
+
+<div class="player-wrap">
+  <video id="myVideo" src="https://www.w3schools.com/html/mov_bbb.mp4"></video>
+
+  <div class="progress-row">
+    <span class="time" id="currentTime">00:00:00</span>
+    <input type="range" id="seekBar" value="0" min="0" step="0.1">
+    <span class="time" id="durationTime">00:00:00</span>
+  </div>
+
+  <div class="controls">
+    <button id="playBtn">Play</button>
+    <button id="stopBtn">Stop</button>
+    <button id="rewindBtn">&lt;&lt;</button>
+    <button id="prevFrameBtn">&lt;</button>
+    <button id="nextFrameBtn">&gt;</button>
+    <button id="forwardBtn">&gt;&gt;</button>
+    <button id="muteBtn">Mute</button>
+    <input type="range" id="volumeRange" min="0" max="2" step="0.05" value="1">
+  </div>
+
+  <div class="speed-row">
+    <label for="speedRange">Speed:</label>
+    <input type="range" id="speedRange" min="0.25" max="2" step="0.25" value="1">
+    <span id="speedValue">1x</span>
+  </div>
+</div>
+
+<script>
+  var video = document.getElementById('myVideo');
+  var playBtn = document.getElementById('playBtn');
+  var stopBtn = document.getElementById('stopBtn');
+  var rewindBtn = document.getElementById('rewindBtn');
+  var prevFrameBtn = document.getElementById('prevFrameBtn');
+  var nextFrameBtn = document.getElementById('nextFrameBtn');
+  var forwardBtn = document.getElementById('forwardBtn');
+  var muteBtn = document.getElementById('muteBtn');
+  var volumeRange = document.getElementById('volumeRange');
+  var seekBar = document.getElementById('seekBar');
+  var speedRange = document.getElementById('speedRange');
+  var speedValue = document.getElementById('speedValue');
+  var currentTimeEl = document.getElementById('currentTime');
+  var durationTimeEl = document.getElementById('durationTime');
+
+  // Assume 25 frames per second for "next/prev frame" stepping
+  var FRAME_STEP = 1 / 25;
+
+  function formatTime(totalSeconds) {
+    if (isNaN(totalSeconds)) {
+      return "00:00:00";
+    }
+
+    var hrs = Math.floor(totalSeconds / 3600);
+    var mins = Math.floor((totalSeconds % 3600) / 60);
+    var secs = Math.floor(totalSeconds % 60);
+
+    var hrsText;
+    if (hrs < 10) {
+      hrsText = "0" + hrs;
+    } else {
+      hrsText = "" + hrs;
+    }
+
+    var minsText;
+    if (mins < 10) {
+      minsText = "0" + mins;
+    } else {
+      minsText = "" + mins;
+    }
+
+    var secsText;
+    if (secs < 10) {
+      secsText = "0" + secs;
+    } else {
+      secsText = "" + secs;
+    }
+
+    return hrsText + ":" + minsText + ":" + secsText;
+  }
+
+  video.addEventListener('loadedmetadata', function () {
+    seekBar.max = video.duration;
+    durationTimeEl.textContent = formatTime(video.duration);
+    console.log('Video metadata loaded. Duration: ' + formatTime(video.duration));
+  });
+
+  video.addEventListener('timeupdate', function () {
+    seekBar.value = video.currentTime;
+    currentTimeEl.textContent = formatTime(video.currentTime);
+  });
+
+  playBtn.addEventListener('click', function () {
+    if (video.paused) {
+      video.play();
+      playBtn.textContent = 'Pause';
+      console.log('Video played at ' + formatTime(video.currentTime));
+    } else {
+      video.pause();
+      playBtn.textContent = 'Play';
+      console.log('Video paused at ' + formatTime(video.currentTime));
+    }
+  });
+
+  video.addEventListener('ended', function () {
+    playBtn.textContent = 'Play';
+    console.log('Video ended');
+  });
+
+  stopBtn.addEventListener('click', function () {
+    video.pause();
+    video.currentTime = 0;
+    playBtn.textContent = 'Play';
+    console.log('Video stopped and reset to 00:00:00');
+  });
+
+  rewindBtn.addEventListener('click', function () {
+    var newTime = video.currentTime - 5;
+    if (newTime < 0) {
+      newTime = 0;
+    }
+    video.currentTime = newTime;
+    console.log('Rewound 5s. Current time: ' + formatTime(video.currentTime));
+  });
+
+  forwardBtn.addEventListener('click', function () {
+    var newTime = video.currentTime + 5;
+    if (newTime > video.duration) {
+      newTime = video.duration;
+    }
+    video.currentTime = newTime;
+    console.log('Forwarded 5s. Current time: ' + formatTime(video.currentTime));
+  });
+
+  prevFrameBtn.addEventListener('click', function () {
+    video.pause();
+    playBtn.textContent = 'Play';
+
+    var newTime = video.currentTime - FRAME_STEP;
+    if (newTime < 0) {
+      newTime = 0;
+    }
+    video.currentTime = newTime;
+    console.log('Stepped back one frame. Current time: ' + formatTime(video.currentTime));
+  });
+
+  nextFrameBtn.addEventListener('click', function () {
+    video.pause();
+    playBtn.textContent = 'Play';
+
+    var newTime = video.currentTime + FRAME_STEP;
+    if (newTime > video.duration) {
+      newTime = video.duration;
+    }
+    video.currentTime = newTime;
+    console.log('Stepped forward one frame. Current time: ' + formatTime(video.currentTime));
+  });
+
+  // Native <video> volume only accepts values from 0 to 1.
+  // The slider goes up to 2 so that 1 (100%, normal volume) sits exactly
+  // in the middle, leaving room on the right side for a future "boost" feature.
+  function clampVolume(v) {
+    if (v > 1) {
+      return 1;
+    }
+    if (v < 0) {
+      return 0;
+    }
+    return v;
+  }
+
+  muteBtn.addEventListener('click', function () {
+    video.muted = !video.muted;
+
+    if (video.muted) {
+      video.volume = 0;
+      volumeRange.value = 0;
+      muteBtn.textContent = 'Unmute';
+    } else {
+      video.volume = 1;
+      volumeRange.value = 1;
+      muteBtn.textContent = 'Mute';
+    }
+    console.log('Mute toggled: ' + video.muted + ' | Volume: ' + video.volume);
+  });
+
+  volumeRange.addEventListener('input', function () {
+    video.volume = clampVolume(volumeRange.value);
+
+    if (video.volume === 0) {
+      video.muted = true;
+      muteBtn.textContent = 'Unmute';
+    } else {
+      video.muted = false;
+      muteBtn.textContent = 'Mute';
+    }
+    console.log('Volume changed to: ' + video.volume + ' | Slider raw value: ' + volumeRange.value + ' | Muted: ' + video.muted);
+  });
+
+  seekBar.addEventListener('input', function () {
+    video.currentTime = seekBar.value;
+    console.log('Seeked to: ' + formatTime(video.currentTime));
+  });
+
+  speedRange.addEventListener('input', function () {
+    video.playbackRate = speedRange.value;
+    speedValue.textContent = speedRange.value + 'x';
+    console.log('Playback speed changed to: ' + speedRange.value + 'x');
+  });
+</script>
+
+</body>
+</html>
